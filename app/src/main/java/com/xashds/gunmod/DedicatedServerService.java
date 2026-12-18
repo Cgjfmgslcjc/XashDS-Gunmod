@@ -111,7 +111,7 @@ public class DedicatedServerService extends Service {
             int maxPlayers = Integer.parseInt(preferences.getString(MainActivity.KEY_MAX_PLAYERS, "8"));
             boolean coop = preferences.getBoolean(MainActivity.KEY_COOP_MODE, true);
             if (map == null || !map.matches("[A-Za-z0-9_-]{1,63}") ||
-                    port < 1 || port > 65535 || maxPlayers < 1 || maxPlayers > 32) {
+                    port < 1 || port > 65535 || maxPlayers < 1 || maxPlayers > 32 || (coop && maxPlayers < 2)) {
                 failAndStop(startId, "服务器参数无效，请返回管理界面检查地图、端口和玩家数");
                 return START_NOT_STICKY;
             }
