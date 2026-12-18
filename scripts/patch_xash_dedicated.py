@@ -23,12 +23,42 @@ def main() -> None:
     if not engine_wscript.is_file() or not host_c.is_file():
         raise SystemExit(f"Not an Xash3D source tree: {root}")
 
-    # Android normally disables LAUNCHER and therefore builds the dedicated
-    # target as an executable. XashDS needs a dedicated-only shared library.
+    # The pinned Xash3D revision builds the server target as an executable
+    # on every platform. Android needs a dedicated-only shared library so the
+    # Java service can host it in-process through JNI.
     replace_once(
         engine_wscript,
-        "if bld.env.LAUNCHER:\n\t\t\tbld.shlib(\n",
-        "if bld.env.LAUNCHER or (bld.env.DEST_OS == 'android' and bld.env.SERVER and not bld.env.CLIENT):\n\t\t\tbld.shlib(\n",
+        """\t\tbld.program(
+\t\t\tsource = server_source,
+\t\t\ttarget = 'xash',
+\t\t\tuse = server_libs,
+\t\t\tincludes = includes,
+\t\t\tdefines = 'XASH_ENABLE_MAIN=1 XASH_DEDICATED=1',
+\t\t\trpath = bld.env.DEFAULT_RPATH,
+\t\t\tinstall_path = bld.env.BINDIR,
+\t\t)
+""",
+        """\t\tif bld.env.DEST_OS == 'android':
+\t\t\tbld.shlib(
+\t\t\t\tsource = server_source,
+\t\t\t\ttarget = 'xash_ded',
+\t\t\t\tuse = server_libs,
+\t\t\t\tincludes = includes,
+\t\t\t\tdefines = 'XASH_DEDICATED=1',
+\t\t\t\trpath = bld.env.DEFAULT_RPATH,
+\t\t\t\tinstall_path = bld.env.LIBDIR,
+\t\t\t)
+\t\telse:
+\t\t\tbld.program(
+\t\t\t\tsource = server_source,
+\t\t\t\ttarget = 'xash',
+\t\t\t\tuse = server_libs,
+\t\t\t\tincludes = includes,
+\t\t\t\tdefines = 'XASH_ENABLE_MAIN=1 XASH_DEDICATED=1',
+\t\t\t\trpath = bld.env.DEFAULT_RPATH,
+\t\t\t\tinstall_path = bld.env.BINDIR,
+\t\t\t)
+""",
     )
 
     # Stop requests are consumed on the engine thread. Host_ExitInMain uses
