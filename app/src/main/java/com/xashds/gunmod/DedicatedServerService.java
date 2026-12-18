@@ -11,6 +11,7 @@ import android.os.IBinder;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.net.wifi.WifiManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -24,6 +25,7 @@ public class DedicatedServerService extends Service {
 
     private boolean nativeStarted;
     private PowerManager.WakeLock wakeLock;
+    private WifiManager.MulticastLock multicastLock;
     private boolean notificationOngoing = true;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable engineMonitor = new Runnable() {
@@ -36,6 +38,7 @@ public class DedicatedServerService extends Service {
                     NativeServer.nativeStop();
                     nativeStarted = false;
                     releaseServerWakeLock();
+                    releaseMulticastLock();
                     notificationOngoing = false;
                     setNotificationText("服务器已退出，退出码 " + exitCode + "；日志位于应用私有目录");
                     stopForeground(STOP_FOREGROUND_DETACH);
@@ -50,6 +53,7 @@ public class DedicatedServerService extends Service {
                 }
                 nativeStarted = false;
                 releaseServerWakeLock();
+                releaseMulticastLock();
                 notificationOngoing = false;
                 setNotificationText("服务器监控失败：" + e);
                 stopForeground(STOP_FOREGROUND_DETACH);
@@ -131,6 +135,7 @@ public class DedicatedServerService extends Service {
             if (NativeServer.nativeIsRunning()) {
                 nativeStarted = true;
                 acquireServerWakeLock();
+                acquireMulticastLock();
                 setNotificationText("Dedicated Server 正在运行");
                 mainHandler.removeCallbacks(engineMonitor);
                 mainHandler.postDelayed(engineMonitor, 2000);
@@ -150,6 +155,7 @@ public class DedicatedServerService extends Service {
             }
 
             acquireServerWakeLock();
+            acquireMulticastLock();
             setNotificationText("Dedicated Engine 已启动，正在初始化 Gunmod");
             mainHandler.removeCallbacks(engineMonitor);
             mainHandler.postDelayed(engineMonitor, 2000);
@@ -176,6 +182,21 @@ public class DedicatedServerService extends Service {
     private void releaseServerWakeLock() {
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
+    }
+
+    private void acquireMulticastLock() {
+        WifiManager manager = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+        if (manager == null) return;
+        if (multicastLock == null) {
+            multicastLock = manager.createMulticastLock("XashDS:LAN");
+            multicastLock.setReferenceCounted(false);
+        }
+        if (!multicastLock.isHeld()) multicastLock.acquire();
+    }
+
+    private void releaseMulticastLock() {
+        if (multicastLock != null && multicastLock.isHeld()) multicastLock.release();
+        multicastLock = null;
     }
 
     private void failAndStop(int startId, String reason) {
@@ -217,6 +238,7 @@ public class DedicatedServerService extends Service {
     public void onDestroy() {
         mainHandler.removeCallbacks(engineMonitor);
         releaseServerWakeLock();
+        releaseMulticastLock();
         if (nativeStarted) {
             try {
                 NativeServer.nativeStop();
