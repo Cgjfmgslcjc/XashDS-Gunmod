@@ -21,6 +21,7 @@ public class DedicatedServerService extends Service {
     private static final int SERVER_PORT = 27015;
 
     private boolean nativeStarted;
+    private boolean notificationOngoing = true;
     private String notificationText = "正在准备 Dedicated Server";
 
     @Override
@@ -106,6 +107,7 @@ public class DedicatedServerService extends Service {
     }
 
     private void failAndStop(int startId, String reason) {
+        notificationOngoing = false;
         setNotificationText("启动失败：" + reason);
         stopForeground(STOP_FOREGROUND_DETACH);
         stopSelf(startId);
@@ -113,6 +115,8 @@ public class DedicatedServerService extends Service {
 
     private void setNotificationText(String text) {
         notificationText = text;
+        getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit()
+                .putString(MainActivity.KEY_SERVER_STATE, text).apply();
         NotificationManager manager = getSystemService(NotificationManager.class);
         if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
     }
@@ -133,7 +137,7 @@ public class DedicatedServerService extends Service {
         builder.setContentTitle("XashDS-Gunmod")
                 .setContentText(notificationText)
                 .setSmallIcon(android.R.drawable.stat_sys_upload_done)
-                .setOngoing(true);
+                .setOngoing(notificationOngoing);
         return builder.build();
     }
 
@@ -146,6 +150,10 @@ public class DedicatedServerService extends Service {
                 // Process teardown must continue even if native shutdown failed.
             }
             nativeStarted = false;
+            getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE).edit()
+                    .putString(MainActivity.KEY_SERVER_STATE, "服务器已停止").apply();
+            NotificationManager manager = getSystemService(NotificationManager.class);
+            if (manager != null) manager.cancel(NOTIFICATION_ID);
         }
         super.onDestroy();
     }
