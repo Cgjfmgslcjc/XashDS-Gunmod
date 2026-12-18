@@ -1,10 +1,15 @@
 package com.xashds.gunmod;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.Environment;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
@@ -18,6 +23,7 @@ public class MainActivity extends Activity {
     static final String KEY_GAME_SUBFOLDER = "game_subfolder";
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
+    static final int REQUEST_ALL_FILES = 4103;
 
     private static final int BG = 0xFF0B0E10;
     private static final int PANEL = 0xFF151B20;
@@ -98,7 +104,7 @@ public class MainActivity extends Activity {
         addDivider(root, 24, 20);
         root.addView(sectionTitle("服务器"));
 
-        engineState = label("引擎尚未集成 — 当前版本仅包含管理界面骨架", 12, 0xFFFFC477);
+        engineState = label("Dedicated ARM64 Runtime 将由构建流程内置；启动前需要授权原生文件访问。", 12, 0xFFFFC477);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, -2);
         stateParams.topMargin = dp(12);
         root.addView(engineState, stateParams);
@@ -118,7 +124,7 @@ public class MainActivity extends Activity {
         View spacer = new View(this);
         root.addView(spacer, new LinearLayout.LayoutParams(1, 0, 1));
         addDivider(root, 12, 10);
-        root.addView(label("Xash3D Dedicated Engine 与 Gunmod server .so 将作为应用内置 Native Runtime。", 10, MUTED));
+        root.addView(label("服务端仅加载 Dedicated Engine 与 Gunmod server .so，不包含客户端游戏库。", 10, MUTED));
         refreshDirectory();
     }
 
@@ -172,12 +178,36 @@ public class MainActivity extends Activity {
                 : "已授权目录：\n" + uri);
     }
 
+    private boolean ensureNativeStorageAccess() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            if (!Environment.isExternalStorageManager()) {
+                try {
+                    Intent settings = new Intent(
+                            Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:" + getPackageName()));
+                    startActivityForResult(settings, REQUEST_ALL_FILES);
+                } catch (Exception e) {
+                    Toast.makeText(this, "无法打开所有文件访问设置：" + e.getMessage(), Toast.LENGTH_LONG).show();
+                }
+                Toast.makeText(this, "Xash3D 使用原生文件系统读取地图和资源，需要允许此应用访问所有文件。", Toast.LENGTH_LONG).show();
+                return false;
+            }
+        } else if (checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
+                != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, REQUEST_ALL_FILES);
+            return false;
+        }
+        return true;
+    }
+
     private void startServerService() {
         Uri tree = getSelectedTree();
         if (tree == null) {
             Toast.makeText(this, "请先选择游戏资源目录", Toast.LENGTH_LONG).show();
             return;
         }
+        if (!ensureNativeStorageAccess()) return;
+
         Intent intent = new Intent(this, DedicatedServerService.class);
         intent.setAction(DedicatedServerService.ACTION_START);
         intent.putExtra(DedicatedServerService.EXTRA_TREE_URI, tree.toString());
@@ -185,8 +215,8 @@ public class MainActivity extends Activity {
                 getPreferencesStore().getString(KEY_GAME_SUBFOLDER, ""));
         try {
             startForegroundService(intent);
-            engineState.setText("管理服务已启动；Dedicated Engine 尚未接入，当前不会启动真实游戏服务器。");
-            Toast.makeText(this, "服务管理骨架已启动（尚无游戏引擎）", Toast.LENGTH_LONG).show();
+            engineState.setText("正在启动 Xash3D Dedicated Server…");
+            Toast.makeText(this, "正在启动独立服务器", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "启动失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
         }
@@ -201,6 +231,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQUEST_ALL_FILES) {
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R || Environment.isExternalStorageManager()) {
+                Toast.makeText(this, "原生文件访问权限已授予；再次点击启动服务器。", Toast.LENGTH_SHORT).show();
+            }
+            return;
+        }
         if (resultCode != RESULT_OK || data == null) return;
 
         if (requestCode == REQUEST_TREE) {
