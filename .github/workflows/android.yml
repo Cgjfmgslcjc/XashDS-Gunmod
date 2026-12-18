@@ -78,6 +78,7 @@ jobs:
         run: |
           unzip -Z1 app/build/outputs/apk/debug/app-debug.apk > build/apk-entries.txt
           grep -F 'lib/arm64-v8a/libxash_ded.so' build/apk-entries.txt
+          grep -F 'lib/arm64-v8a/libfilesystem_stdio.so' build/apk-entries.txt
           grep -F 'lib/arm64-v8a/libxashds_jni.so' build/apk-entries.txt
           grep -F 'lib/arm64-v8a/libhl_android_arm64.so' build/apk-entries.txt
           if grep -E 'lib/[^/]+/(libclient[^/]*|libhl_client[^/]*|libxash\.so)' build/apk-entries.txt; then
