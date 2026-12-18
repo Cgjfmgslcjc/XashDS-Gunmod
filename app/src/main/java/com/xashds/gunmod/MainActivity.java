@@ -21,6 +21,7 @@ public class MainActivity extends Activity {
     static final String PREFS = "xashds_settings";
     static final String KEY_TREE_URI = "game_tree_uri";
     static final String KEY_GAME_SUBFOLDER = "game_subfolder";
+    static final String KEY_SERVER_STATE = "server_state";
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
     static final int REQUEST_ALL_FILES = 4103;
@@ -46,6 +47,15 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
         render();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (engineState != null) {
+            String status = getPreferencesStore().getString(KEY_SERVER_STATE, null);
+            if (status != null) engineState.setText(status);
+        }
     }
 
     private TextView label(String value, int size, int color) {
@@ -214,6 +224,7 @@ public class MainActivity extends Activity {
         intent.putExtra(DedicatedServerService.EXTRA_SUBFOLDER,
                 getPreferencesStore().getString(KEY_GAME_SUBFOLDER, ""));
         try {
+            getPreferencesStore().edit().putString(KEY_SERVER_STATE, "正在启动 Xash3D Dedicated Server…").apply();
             startForegroundService(intent);
             engineState.setText("正在启动 Xash3D Dedicated Server…");
             Toast.makeText(this, "正在启动独立服务器", Toast.LENGTH_SHORT).show();
@@ -225,7 +236,8 @@ public class MainActivity extends Activity {
     private void stopServerService() {
         Intent intent = new Intent(this, DedicatedServerService.class);
         stopService(intent);
-        engineState.setText("服务已停止");
+        getPreferencesStore().edit().putString(KEY_SERVER_STATE, "服务器已停止").apply();
+        engineState.setText("服务器已停止");
     }
 
     @Override
