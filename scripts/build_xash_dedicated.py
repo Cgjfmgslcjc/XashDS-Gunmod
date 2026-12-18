@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""Build the pinned Xash3D Android Dedicated Engine as libxash_ded.so."""
+
+from pathlib import Path
+import argparse
+import os
+import shutil
+import subprocess
+import sys
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--source", required=True, type=Path)
+    parser.add_argument("--build", required=True, type=Path)
+    parser.add_argument("--ndk", required=True, type=Path)
+    parser.add_argument("--abi", default="arm64-v8a")
+    parser.add_argument("--min-sdk", default="26")
+    args = parser.parse_args()
+
+    source = args.source.resolve()
+    build = args.build.resolve()
+    ndk = args.ndk.resolve()
+    waf = source / "waf"
+
+    if not waf.is_file() or not (source / "engine" / "wscript").is_file():
+        raise SystemExit(f"Invalid Xash3D source tree: {source}")
+    if not ndk.is_dir():
+        raise SystemExit(f"Android NDK not found: {ndk}")
+
+    build.mkdir(parents=True, exist_ok=True)
+    env = os.environ.copy()
+    env["ANDROID_NDK"] = str(ndk)
+    env["ANDROID_NDK_HOME"] = str(ndk)
+    env["WAFLOCK"] = f".lock-waf_android_{args.abi}_xashds"
+
+    command = [
+        sys.executable, str(waf), "configure",
+        "-t", str(source),
+        "-o", str(build),
+        "-T", "release",
+        f"--android={args.abi},,{args.min_sdk}",
+        "--dedicated",
+        "--enable-bundled-deps",
+        "ninja",
+    ]
+    print("Configuring and building Xash3D Dedicated Engine:")
+    print(" ".join(command))
+    subprocess.run(command, cwd=source, env=env, check=True)
+
+    candidates = list(build.rglob("libxash_ded.so"))
+    if len(candidates) != 1:
+        raise SystemExit(
+            f"Expected exactly one libxash_ded.so, found {len(candidates)}: {candidates}"
+        )
+
+    destination = Path("app/src/main/jniLibs") / args.abi / "libxash_ded.so"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(candidates[0], destination)
+    print(f"Packaged dedicated engine: {destination}")
+
+
+if __name__ == "__main__":
+    main()
