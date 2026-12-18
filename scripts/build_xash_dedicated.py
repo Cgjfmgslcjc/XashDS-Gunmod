@@ -32,6 +32,9 @@ def main() -> None:
     env = os.environ.copy()
     env["ANDROID_NDK"] = str(ndk)
     env["ANDROID_NDK_HOME"] = str(ndk)
+    # Keep GoldSrc's filesystem interfaces on 64-bit offsets on every ABI.
+    env["CFLAGS"] = (env.get("CFLAGS", "") + " -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE=1").strip()
+    env["CXXFLAGS"] = (env.get("CXXFLAGS", "") + " -D_FILE_OFFSET_BITS=64 -D_LARGEFILE_SOURCE=1").strip()
     env["WAFLOCK"] = f".lock-waf_android_{args.abi}_xashds"
 
     command = [
