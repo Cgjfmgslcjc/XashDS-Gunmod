@@ -15,7 +15,7 @@
 
 应用通过 Android 系统目录授权选择外部游戏资源目录，并提供项目内的目录浏览界面。服务器与普通游戏客户端可以指向同一份资源目录。
 
-**重要实现说明：** Android SAF 返回的是 `content://` URI，不保证存在可供原生引擎直接使用的 POSIX 文件路径。当前应用保存持久化目录授权；引擎集成必须为 Xash3D 文件系统提供 SAF 访问适配，或使用经过验证的真实文件路径。不能把 URI 字符串直接当作引擎的游戏目录。
+**重要实现说明：** Android SAF 返回的是 `content://` URI，不能直接传给 GoldSrc 的 stdio 文件系统。当前实现只接受 Android `ExternalStorageProvider`（内部共享存储或可识别的 SD 卡卷），将树 URI 与所选子目录解析成真实路径；Android 11 及以上需要授予“所有文件访问”权限，Android 10 及以下需要存储读取权限。云盘等其他文档提供商会被明确拒绝，不会把 URI 伪装成 POSIX 路径。
 
 ## 当前状态
 
@@ -23,8 +23,9 @@
 - JNI Dedicated Runtime 桥接层已加入：在独立 native 线程运行 `Host_Main`，通过线程安全的引擎命令请求退出；不会从 Java 服务线程直接调用 `Host_ExitInMain`。
 - CI 使用固定版本 Xash3D FWGS 构建 Dedicated ARM64 共享引擎，并将 `libxash_ded.so`、`libfilesystem_stdio.so` 及 JNI 管理桥接库放入 APK。
 - CI 同时使用固定版本的 Gunmod 移植仓库构建 `libhl_android_arm64.so`，只将服务端游戏库复制进 APK；Featureful 客户端库不会被复制或打包。
-- 原生启动桥接层已就绪，但 Java 服务尚未把资源目录转换成引擎可用的文件系统路径，因此目前还不能实际启动游戏服务器。
-- SAF 到原生文件系统的适配尚未完成，因此即使引擎成功打包，也不能把当前 APK 视为可直接开服的完整版本。
+- Java 前台服务已接入 JNI 启动/停止接口，启动参数包含资源根目录、游戏目录、Gunmod 服务端 DLL、端口和日志路径。
+- 资源路径转换仅支持 Android 外部存储文档提供商；云盘、虚拟文件提供商尚不支持。
+- 代码和 CI 构建尚未完成真实 Android 设备启动、地图加载、网络连接与 Coop 联机验证，因此当前仍属于可构建的开发测试版，不应视为已验证可用的 DS。
 
 ## 固定上游版本
 
