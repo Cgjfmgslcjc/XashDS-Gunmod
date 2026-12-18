@@ -237,8 +237,6 @@ public class DedicatedServerService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(engineMonitor);
-        releaseServerWakeLock();
-        releaseMulticastLock();
         if (nativeStarted) {
             try {
                 NativeServer.nativeStop();
@@ -251,6 +249,8 @@ public class DedicatedServerService extends Service {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager != null) manager.cancel(NOTIFICATION_ID);
         }
+        releaseServerWakeLock();
+        releaseMulticastLock();
         super.onDestroy();
     }
 
