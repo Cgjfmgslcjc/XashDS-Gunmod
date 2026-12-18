@@ -54,7 +54,7 @@ public class DedicatedServerService extends Service {
 
         try {
             StoragePathResolver.GamePath gamePath =
-                    StoragePathResolver.resolve(this, Uri.parse(uriText), subfolder);
+                    StoragePathResolver.resolve(Uri.parse(uriText), subfolder);
 
             File nativeDirectory = new File(getApplicationInfo().nativeLibraryDir);
             File engineLibrary = new File(nativeDirectory, "libxash_ded.so");
