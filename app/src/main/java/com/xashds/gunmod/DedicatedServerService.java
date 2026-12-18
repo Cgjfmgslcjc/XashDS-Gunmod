@@ -5,8 +5,12 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+
+import java.io.File;
+import java.io.IOException;
 
 public class DedicatedServerService extends Service {
     public static final String ACTION_START = "com.xashds.gunmod.START";
@@ -14,6 +18,10 @@ public class DedicatedServerService extends Service {
     public static final String EXTRA_SUBFOLDER = "subfolder";
     private static final String CHANNEL_ID = "xashds_server";
     private static final int NOTIFICATION_ID = 1001;
+    private static final int SERVER_PORT = 27015;
+
+    private boolean nativeStarted;
+    private String notificationText = "正在准备 Dedicated Server";
 
     @Override
     public void onCreate() {
@@ -23,17 +31,82 @@ public class DedicatedServerService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        String uri = intent == null ? null : intent.getStringExtra(EXTRA_TREE_URI);
-        String subfolder = intent == null ? null : intent.getStringExtra(EXTRA_SUBFOLDER);
         startForeground(NOTIFICATION_ID, buildNotification());
-        if (uri != null) {
-            android.content.SharedPreferences.Editor editor = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
-                    .edit().putString(MainActivity.KEY_TREE_URI, uri);
-            if (subfolder != null) editor.putString(MainActivity.KEY_GAME_SUBFOLDER, subfolder);
-            editor.apply();
+
+        android.content.SharedPreferences preferences =
+                getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE);
+        String uriText = intent == null ? null : intent.getStringExtra(EXTRA_TREE_URI);
+        String subfolder = intent == null ? null : intent.getStringExtra(EXTRA_SUBFOLDER);
+        if (uriText == null) uriText = preferences.getString(MainActivity.KEY_TREE_URI, null);
+        if (subfolder == null) subfolder = preferences.getString(MainActivity.KEY_GAME_SUBFOLDER, "");
+
+        if (uriText == null) {
+            failAndStop(startId, "未配置游戏资源目录");
+            return START_NOT_STICKY;
         }
-        // Native Dedicated Engine has not been linked in this bootstrap commit.
-        return START_STICKY;
+
+        if (intent != null && intent.getStringExtra(EXTRA_TREE_URI) != null) {
+            preferences.edit()
+                    .putString(MainActivity.KEY_TREE_URI, uriText)
+                    .putString(MainActivity.KEY_GAME_SUBFOLDER, subfolder)
+                    .apply();
+        }
+
+        try {
+            StoragePathResolver.GamePath gamePath =
+                    StoragePathResolver.resolve(this, Uri.parse(uriText), subfolder);
+
+            File nativeDirectory = new File(getApplicationInfo().nativeLibraryDir);
+            File engineLibrary = new File(nativeDirectory, "libxash_ded.so");
+            File filesystemLibrary = new File(nativeDirectory, "libfilesystem_stdio.so");
+            File serverLibrary = new File(nativeDirectory, "libhl_android_arm64.so");
+
+            if (!engineLibrary.isFile() || !filesystemLibrary.isFile() || !serverLibrary.isFile()) {
+                failAndStop(startId, "APK 缺少 Dedicated Engine、文件系统插件或 Gunmod 服务端库");
+                return START_NOT_STICKY;
+            }
+
+            File logFile = new File(getFilesDir(), "xashds.log");
+            String[] arguments = new String[] {
+                    "-rodir", gamePath.baseDirectory,
+                    "-game", gamePath.gameDirectory,
+                    "-dll", serverLibrary.getAbsolutePath(),
+                    "-port", Integer.toString(SERVER_PORT),
+                    "-log", logFile.getAbsolutePath(),
+                    "-dev", "2"
+            };
+
+            nativeStarted = NativeServer.nativeStart(
+                    engineLibrary.getAbsolutePath(),
+                    gamePath.baseDirectory,
+                    arguments);
+
+            if (!nativeStarted) {
+                failAndStop(startId, "Dedicated Engine 启动失败；请检查 " + logFile.getAbsolutePath());
+                return START_NOT_STICKY;
+            }
+
+            setNotificationText("Dedicated Engine 已启动，正在初始化 Gunmod");
+            return START_STICKY;
+        } catch (IOException e) {
+            failAndStop(startId, e.getMessage());
+            return START_NOT_STICKY;
+        } catch (Throwable e) {
+            failAndStop(startId, "Native Runtime 错误：" + e);
+            return START_NOT_STICKY;
+        }
+    }
+
+    private void failAndStop(int startId, String reason) {
+        setNotificationText("启动失败：" + reason);
+        stopForeground(STOP_FOREGROUND_DETACH);
+        stopSelf(startId);
+    }
+
+    private void setNotificationText(String text) {
+        notificationText = text;
+        NotificationManager manager = getSystemService(NotificationManager.class);
+        if (manager != null) manager.notify(NOTIFICATION_ID, buildNotification());
     }
 
     private void createNotificationChannel() {
@@ -50,7 +123,7 @@ public class DedicatedServerService extends Service {
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         builder.setContentTitle("XashDS-Gunmod")
-                .setContentText("管理服务已运行；游戏引擎尚未接入")
+                .setContentText(notificationText)
                 .setSmallIcon(android.R.drawable.stat_sys_upload_done)
                 .setOngoing(true);
         return builder.build();
@@ -58,6 +131,14 @@ public class DedicatedServerService extends Service {
 
     @Override
     public void onDestroy() {
+        if (nativeStarted) {
+            try {
+                NativeServer.nativeStop();
+            } catch (Throwable ignored) {
+                // Process teardown must continue even if native shutdown failed.
+            }
+            nativeStarted = false;
+        }
         super.onDestroy();
     }
 
