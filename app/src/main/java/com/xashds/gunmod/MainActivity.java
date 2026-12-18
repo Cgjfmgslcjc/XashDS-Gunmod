@@ -12,8 +12,12 @@ import android.os.Environment;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
+import android.text.InputType;
 import android.widget.Button;
+import android.widget.CheckBox;
+import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -22,6 +26,10 @@ public class MainActivity extends Activity {
     static final String KEY_TREE_URI = "game_tree_uri";
     static final String KEY_GAME_SUBFOLDER = "game_subfolder";
     static final String KEY_SERVER_STATE = "server_state";
+    static final String KEY_SERVER_MAP = "server_map";
+    static final String KEY_SERVER_PORT = "server_port";
+    static final String KEY_MAX_PLAYERS = "max_players";
+    static final String KEY_COOP_MODE = "coop_mode";
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
     static final int REQUEST_ALL_FILES = 4103;
@@ -35,7 +43,10 @@ public class MainActivity extends Activity {
     private TextView directoryValue;
     private TextView engineState;
     private Button startButton;
-    private boolean serviceRequested;
+    private EditText mapInput;
+    private EditText portInput;
+    private EditText maxPlayersInput;
+    private CheckBox coopToggle;
 
     int dp(float value) {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
@@ -82,7 +93,10 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(20), dp(28), dp(20), dp(20));
         root.setBackgroundColor(BG);
-        setContentView(root);
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(root);
+        setContentView(scroll);
 
         root.addView(label("XASHDS", 28, TEXT));
         TextView subtitle = label("GUNMOD  /  ANDROID DEDICATED SERVER", 10, ACCENT);
@@ -112,7 +126,26 @@ public class MainActivity extends Activity {
         browse.setOnClickListener(v -> openCustomPicker());
 
         addDivider(root, 24, 20);
-        root.addView(sectionTitle("服务器"));
+        root.addView(sectionTitle("服务器参数"));
+
+        mapInput = inputField(getPreferencesStore().getString(KEY_SERVER_MAP, "c0a0"), InputType.TYPE_CLASS_TEXT);
+        addInput(root, "地图名", mapInput);
+
+        portInput = inputField(getPreferencesStore().getString(KEY_SERVER_PORT, "27015"), InputType.TYPE_CLASS_NUMBER);
+        addInput(root, "端口", portInput);
+
+        maxPlayersInput = inputField(getPreferencesStore().getString(KEY_MAX_PLAYERS, "8"), InputType.TYPE_CLASS_NUMBER);
+        addInput(root, "最大玩家数（1–32）", maxPlayersInput);
+
+        coopToggle = new CheckBox(this);
+        coopToggle.setText("Co-op 模式");
+        coopToggle.setTextColor(TEXT);
+        coopToggle.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        coopToggle.setChecked(getPreferencesStore().getBoolean(KEY_COOP_MODE, true));
+        root.addView(coopToggle, new LinearLayout.LayoutParams(-1, dp(48)));
+
+        addDivider(root, 12, 12);
+        root.addView(sectionTitle("服务器状态"));
 
         engineState = label("Dedicated ARM64 Runtime 将由构建流程内置；启动前需要授权原生文件访问。", 12, 0xFFFFC477);
         LinearLayout.LayoutParams stateParams = new LinearLayout.LayoutParams(-1, -2);
@@ -136,6 +169,28 @@ public class MainActivity extends Activity {
         addDivider(root, 12, 10);
         root.addView(label("服务端仅加载 Dedicated Engine 与 Gunmod server .so，不包含客户端游戏库。", 10, MUTED));
         refreshDirectory();
+    }
+
+    private EditText inputField(String value, int inputType) {
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setText(value);
+        input.setTextSize(14);
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        input.setInputType(inputType);
+        input.setPadding(dp(12), dp(8), dp(12), dp(8));
+        input.setBackgroundTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+        input.setMinHeight(dp(44));
+        return input;
+    }
+
+    private void addInput(LinearLayout parent, String title, EditText input) {
+        TextView caption = label(title, 11, MUTED);
+        LinearLayout.LayoutParams captionParams = new LinearLayout.LayoutParams(-1, -2);
+        captionParams.topMargin = dp(8);
+        parent.addView(caption, captionParams);
+        parent.addView(input, new LinearLayout.LayoutParams(-1, dp(48)));
     }
 
     private TextView sectionTitle(String text) {
@@ -217,6 +272,39 @@ public class MainActivity extends Activity {
             return;
         }
         if (!ensureNativeStorageAccess()) return;
+
+        String map = mapInput.getText().toString().trim();
+        String portText = portInput.getText().toString().trim();
+        String maxPlayersText = maxPlayersInput.getText().toString().trim();
+        if (!map.matches("[A-Za-z0-9_-]{1,63}")) {
+            Toast.makeText(this, "地图名只能包含字母、数字、下划线和连字符", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        int port;
+        int maxPlayers;
+        try {
+            port = Integer.parseInt(portText);
+            maxPlayers = Integer.parseInt(maxPlayersText);
+        } catch (NumberFormatException e) {
+            Toast.makeText(this, "端口和最大玩家数必须是数字", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (port < 1 || port > 65535) {
+            Toast.makeText(this, "端口范围必须是 1–65535", Toast.LENGTH_LONG).show();
+            return;
+        }
+        if (maxPlayers < 1 || maxPlayers > 32) {
+            Toast.makeText(this, "最大玩家数范围必须是 1–32", Toast.LENGTH_LONG).show();
+            return;
+        }
+
+        getPreferencesStore().edit()
+                .putString(KEY_SERVER_MAP, map)
+                .putString(KEY_SERVER_PORT, Integer.toString(port))
+                .putString(KEY_MAX_PLAYERS, Integer.toString(maxPlayers))
+                .putBoolean(KEY_COOP_MODE, coopToggle.isChecked())
+                .apply();
 
         Intent intent = new Intent(this, DedicatedServerService.class);
         intent.setAction(DedicatedServerService.ACTION_START);
