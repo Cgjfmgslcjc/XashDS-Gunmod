@@ -23,6 +23,7 @@ android {
                 cppFlags ''
                 arguments '-DANDROID_STL=none'
             }
+        }
     }
 
     externalNativeBuild {
