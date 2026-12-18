@@ -30,6 +30,7 @@ public class MainActivity extends Activity {
     static final String KEY_SERVER_PORT = "server_port";
     static final String KEY_MAX_PLAYERS = "max_players";
     static final String KEY_COOP_MODE = "coop_mode";
+    private static final String KEY_NOTIFICATION_REQUESTED = "notification_permission_requested";
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
     static final int REQUEST_ALL_FILES = 4103;
@@ -246,9 +247,11 @@ public class MainActivity extends Activity {
 
     private boolean ensureNativeStorageAccess() {
         if (Build.VERSION.SDK_INT >= 33
-                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !getPreferencesStore().getBoolean(KEY_NOTIFICATION_REQUESTED, false)) {
+            getPreferencesStore().edit().putBoolean(KEY_NOTIFICATION_REQUESTED, true).apply();
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
-            Toast.makeText(this, "请允许通知，以便在后台运行时显示服务器状态。", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "请允许通知，以便在后台运行时显示服务器状态；拒绝后仍可启动服务器。", Toast.LENGTH_LONG).show();
             return false;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
