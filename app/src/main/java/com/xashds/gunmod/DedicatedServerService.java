@@ -21,7 +21,6 @@ public class DedicatedServerService extends Service {
     public static final String EXTRA_SUBFOLDER = "subfolder";
     private static final String CHANNEL_ID = "xashds_server";
     private static final int NOTIFICATION_ID = 1001;
-    private static final int SERVER_PORT = 27015;
 
     private boolean nativeStarted;
     private PowerManager.WakeLock wakeLock;
@@ -131,7 +130,10 @@ public class DedicatedServerService extends Service {
 
             if (NativeServer.nativeIsRunning()) {
                 nativeStarted = true;
+                acquireServerWakeLock();
                 setNotificationText("Dedicated Server 正在运行");
+                mainHandler.removeCallbacks(engineMonitor);
+                mainHandler.postDelayed(engineMonitor, 2000);
                 return START_STICKY;
             }
 
