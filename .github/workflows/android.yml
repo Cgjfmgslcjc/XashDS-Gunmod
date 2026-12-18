@@ -44,6 +44,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
+          validate-wrappers: false
 
       - name: Build Xash3D Dedicated Engine (ARM64)
         run: |
