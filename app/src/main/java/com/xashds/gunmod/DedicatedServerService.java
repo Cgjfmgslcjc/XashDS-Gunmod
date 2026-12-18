@@ -67,14 +67,30 @@ public class DedicatedServerService extends Service {
                 return START_NOT_STICKY;
             }
 
+            String map = preferences.getString(MainActivity.KEY_SERVER_MAP, "c0a0");
+            int port = Integer.parseInt(preferences.getString(MainActivity.KEY_SERVER_PORT, "27015"));
+            int maxPlayers = Integer.parseInt(preferences.getString(MainActivity.KEY_MAX_PLAYERS, "8"));
+            boolean coop = preferences.getBoolean(MainActivity.KEY_COOP_MODE, true);
+            if (map == null || !map.matches("[A-Za-z0-9_-]{1,63}") ||
+                    port < 1 || port > 65535 || maxPlayers < 1 || maxPlayers > 32) {
+                failAndStop(startId, "服务器参数无效，请返回管理界面检查地图、端口和玩家数");
+                return START_NOT_STICKY;
+            }
+
             File logFile = new File(getFilesDir(), "xashds.log");
             String[] arguments = new String[] {
                     "-rodir", gamePath.baseDirectory,
                     "-game", gamePath.gameDirectory,
                     "-dll", serverLibrary.getAbsolutePath(),
-                    "-port", Integer.toString(SERVER_PORT),
+                    "-port", Integer.toString(port),
+                    "-maxplayers", Integer.toString(maxPlayers),
                     "-log", logFile.getAbsolutePath(),
-                    "-dev", "2"
+                    "-dev", "2",
+                    "+sv_lan", "1",
+                    "+coop", coop ? "1" : "0",
+                    "+deathmatch", coop ? "0" : "1",
+                    "+hostname", "XashDS-Gunmod",
+                    "+map", map
             };
 
             if (NativeServer.nativeIsRunning()) {
