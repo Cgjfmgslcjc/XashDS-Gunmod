@@ -1,6 +1,5 @@
 package com.xashds.gunmod;
 
-import android.content.Context;
 import android.net.Uri;
 import android.os.Environment;
 import android.provider.DocumentsContract;
@@ -29,7 +28,7 @@ final class StoragePathResolver {
     private StoragePathResolver() {
     }
 
-    static GamePath resolve(Context context, Uri treeUri, String relativeGameFolder)
+    static GamePath resolve(Uri treeUri, String relativeGameFolder)
             throws IOException {
         if (treeUri == null) throw new IOException("未选择游戏资源目录");
 
@@ -64,6 +63,9 @@ final class StoragePathResolver {
         File baseRoot;
         String gameDirectory;
         if (relative.isEmpty()) {
+            if (treeRoot.equals(volumeRoot.getCanonicalFile())) {
+                throw new IOException("已选择存储卷根目录；请在目录浏览器中选择具体的游戏文件夹");
+            }
             gameRoot = treeRoot;
             baseRoot = treeRoot.getParentFile();
             gameDirectory = treeRoot.getName();
