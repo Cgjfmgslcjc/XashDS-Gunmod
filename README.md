@@ -21,13 +21,15 @@
 
 - Android 管理界面、目录授权/浏览器、前台服务骨架已建立。
 - JNI Dedicated Runtime 桥接层已加入：在独立 native 线程运行 `Host_Main`，通过线程安全的引擎命令请求退出；不会从 Java 服务线程直接调用 `Host_ExitInMain`。
-- CI 已加入固定版本 Xash3D FWGS Dedicated ARM64 构建步骤，构建前会应用项目维护的 Android Dedicated 补丁，并将 `libxash_ded.so` 放入 APK 的 ARM64 native library 目录。
-- Gunmod 服务端游戏库尚未集成；当前不打包或加载任何客户端 `.so`。
+- CI 使用固定版本 Xash3D FWGS 构建 Dedicated ARM64 共享引擎，并将 `libxash_ded.so`、`libfilesystem_stdio.so` 及 JNI 管理桥接库放入 APK。
+- CI 同时使用固定版本的 Gunmod 移植仓库构建 `libhl_android_arm64.so`，只将服务端游戏库复制进 APK；Featureful 客户端库不会被复制或打包。
+- 原生启动桥接层已就绪，但 Java 服务尚未把资源目录转换成引擎可用的文件系统路径，因此目前还不能实际启动游戏服务器。
 - SAF 到原生文件系统的适配尚未完成，因此即使引擎成功打包，也不能把当前 APK 视为可直接开服的完整版本。
 
 ## 固定上游版本
 
 - Xash3D FWGS：`d6b54aaf6c1d8518e08404a842f3f6ee02cef3cc`
+- Gunmod 移植仓库：`Cgjfmgslcjc/Gunmod-Xash3d-Featureful`，commit `6e2de3676c09575bdd667908a9dd2549852fd3d3`
 - Dedicated Android 补丁：`scripts/patch_xash_dedicated.py`
 - Dedicated ARM64 构建脚本：`scripts/build_xash_dedicated.py`
 
@@ -44,7 +46,7 @@
 
 使用 Android Studio 打开仓库根目录，等待 Gradle Sync 后构建 `app` 的 Debug APK。
 
-GitHub Actions 的 **Android Debug APK** 工作流会先构建固定版本的 Xash3D Dedicated ARM64 引擎，再构建 APK。工作流成功只代表引擎和 APK 构建通过，不代表已完成设备端启动、资源目录访问或 Coop 联机验证。
+GitHub Actions 的 **Android Debug APK** 工作流会构建固定版本的 Xash3D Dedicated ARM64 引擎、Gunmod 服务端游戏库和 JNI 桥接库，再构建 APK。工作流会检查 APK 中包含 Dedicated 引擎及服务端库，并拒绝客户端 `.so`。工作流成功仍不代表已完成设备端启动、资源目录访问或 Coop 联机验证。
 
 ## 上游项目
 
