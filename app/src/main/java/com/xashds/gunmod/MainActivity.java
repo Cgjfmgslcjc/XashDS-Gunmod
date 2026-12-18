@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
     static final int REQUEST_ALL_FILES = 4103;
+    static final int REQUEST_NOTIFICATIONS = 4104;
 
     private static final int BG = 0xFF0B0E10;
     private static final int PANEL = 0xFF151B20;
@@ -244,6 +245,12 @@ public class MainActivity extends Activity {
     }
 
     private boolean ensureNativeStorageAccess() {
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            Toast.makeText(this, "请允许通知，以便在后台运行时显示服务器状态。", Toast.LENGTH_LONG).show();
+            return false;
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             if (!Environment.isExternalStorageManager()) {
                 try {
