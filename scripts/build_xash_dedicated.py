@@ -46,7 +46,6 @@ def main() -> None:
         "--dedicated",
         "--enable-bundled-deps",
         "--disable-werror",
-        "ninja",
     ]
     print("Configuring and building Xash3D Dedicated Engine:")
     print(" ".join(command))
@@ -60,11 +59,16 @@ def main() -> None:
             print("===== end config.log =====\n", file=sys.stderr)
         raise
 
-    # The Waf "ninja" command only generates build.ninja; invoke Ninja itself
-    # to compile the Dedicated Engine and its filesystem plugin.
-    if shutil.which("ninja") is None:
-        raise SystemExit("Ninja executable not found; install ninja-build first")
-    subprocess.run(["ninja", "-C", str(build)], cwd=source, env=env, check=True)
+    # Use Waf's native build runner. Its Ninja backend in this pinned revision
+    # omits the generated build_vcs object rule on Android.
+    build_command = [
+        sys.executable, str(waf), "build",
+        "-t", str(source),
+        "-o", str(build),
+    ]
+    print("Building Xash3D Dedicated Engine:")
+    print(" ".join(build_command))
+    subprocess.run(build_command, cwd=source, env=env, check=True)
 
     shared_objects = sorted(build.rglob("*.so"))
     names = {item.name for item in shared_objects}
