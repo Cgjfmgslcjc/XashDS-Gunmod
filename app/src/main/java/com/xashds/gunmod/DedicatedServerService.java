@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.IBinder;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import java.io.File;
 import java.io.IOException;
@@ -23,6 +24,7 @@ public class DedicatedServerService extends Service {
     private static final int SERVER_PORT = 27015;
 
     private boolean nativeStarted;
+    private PowerManager.WakeLock wakeLock;
     private boolean notificationOngoing = true;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final Runnable engineMonitor = new Runnable() {
@@ -34,6 +36,7 @@ public class DedicatedServerService extends Service {
                     int exitCode = NativeServer.nativeGetExitCode();
                     NativeServer.nativeStop();
                     nativeStarted = false;
+                    releaseServerWakeLock();
                     notificationOngoing = false;
                     setNotificationText("服务器已退出，退出码 " + exitCode + "；日志位于应用私有目录");
                     stopForeground(STOP_FOREGROUND_DETACH);
@@ -47,6 +50,7 @@ public class DedicatedServerService extends Service {
                 } catch (Throwable ignored) {
                 }
                 nativeStarted = false;
+                releaseServerWakeLock();
                 notificationOngoing = false;
                 setNotificationText("服务器监控失败：" + e);
                 stopForeground(STOP_FOREGROUND_DETACH);
@@ -143,6 +147,7 @@ public class DedicatedServerService extends Service {
                 return START_NOT_STICKY;
             }
 
+            acquireServerWakeLock();
             setNotificationText("Dedicated Engine 已启动，正在初始化 Gunmod");
             mainHandler.removeCallbacks(engineMonitor);
             mainHandler.postDelayed(engineMonitor, 2000);
@@ -154,6 +159,21 @@ public class DedicatedServerService extends Service {
             failAndStop(startId, "Native Runtime 错误：" + e);
             return START_NOT_STICKY;
         }
+    }
+
+    private void acquireServerWakeLock() {
+        PowerManager manager = (PowerManager) getSystemService(POWER_SERVICE);
+        if (manager == null) return;
+        if (wakeLock == null) {
+            wakeLock = manager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "XashDS:DedicatedServer");
+            wakeLock.setReferenceCounted(false);
+        }
+        if (!wakeLock.isHeld()) wakeLock.acquire();
+    }
+
+    private void releaseServerWakeLock() {
+        if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
+        wakeLock = null;
     }
 
     private void failAndStop(int startId, String reason) {
@@ -194,6 +214,7 @@ public class DedicatedServerService extends Service {
     @Override
     public void onDestroy() {
         mainHandler.removeCallbacks(engineMonitor);
+        releaseServerWakeLock();
         if (nativeStarted) {
             try {
                 NativeServer.nativeStop();
