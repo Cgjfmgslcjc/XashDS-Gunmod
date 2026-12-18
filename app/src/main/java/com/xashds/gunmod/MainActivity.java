@@ -15,6 +15,7 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final String PREFS = "xashds_settings";
     static final String KEY_TREE_URI = "game_tree_uri";
+    static final String KEY_GAME_SUBFOLDER = "game_subfolder";
     static final int REQUEST_TREE = 4101;
     static final int REQUEST_PICK_FOLDER = 4102;
 
@@ -180,6 +181,8 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, DedicatedServerService.class);
         intent.setAction(DedicatedServerService.ACTION_START);
         intent.putExtra(DedicatedServerService.EXTRA_TREE_URI, tree.toString());
+        intent.putExtra(DedicatedServerService.EXTRA_SUBFOLDER,
+                getPreferencesStore().getString(KEY_GAME_SUBFOLDER, ""));
         try {
             startForegroundService(intent);
             engineState.setText("管理服务已启动；Dedicated Engine 尚未接入，当前不会启动真实游戏服务器。");
@@ -215,7 +218,8 @@ public class MainActivity extends Activity {
         } else if (requestCode == REQUEST_PICK_FOLDER) {
             String relative = data.getStringExtra(GameFolderPickerActivity.RESULT_RELATIVE_PATH);
             if (relative != null) {
-                getPreferencesStore().edit().putString("selected_game_subfolder", relative).apply();
+                getPreferencesStore().edit().putString(KEY_GAME_SUBFOLDER, relative).apply();
+                refreshDirectory();
                 Toast.makeText(this, "已选择：" + (relative.isEmpty() ? "授权目录根目录" : relative), Toast.LENGTH_SHORT).show();
             }
         }
