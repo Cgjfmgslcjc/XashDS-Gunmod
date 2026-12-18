@@ -27,7 +27,7 @@
 
 ## 固定上游版本
 
-- Xash3D FWGS：`3372becffbaa5ed0cf004c153a3b8f3eca9f3f42`
+- Xash3D FWGS：`d6b54aaf6c1d8518e08404a842f3f6ee02cef3cc`
 - Dedicated Android 补丁：`scripts/patch_xash_dedicated.py`
 - Dedicated ARM64 构建脚本：`scripts/build_xash_dedicated.py`
 
