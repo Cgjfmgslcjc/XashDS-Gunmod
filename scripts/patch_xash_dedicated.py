@@ -69,6 +69,9 @@ def main() -> None:
         """static jmp_buf return_from_main_buf;
 static int xashds_quit_requested;
 
+void EXPORT Host_RequestQuit( void );
+void EXPORT Host_ResetQuit( void );
+
 void EXPORT Host_RequestQuit( void )
 {
 	__atomic_store_n( &xashds_quit_requested, 1, __ATOMIC_RELEASE );
