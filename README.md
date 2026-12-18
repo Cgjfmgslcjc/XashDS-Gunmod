@@ -23,8 +23,8 @@
 - JNI Dedicated Runtime 桥接层已加入：在独立 native 线程运行 `Host_Main`，通过线程安全的引擎命令请求退出；不会从 Java 服务线程直接调用 `Host_ExitInMain`。
 - CI 使用固定版本 Xash3D FWGS 构建 Dedicated ARM64 共享引擎，并将 `libxash_ded.so`、`libfilesystem_stdio.so` 及 JNI 管理桥接库放入 APK。
 - CI 同时使用固定版本的 Gunmod 移植仓库构建 `libhl_android_arm64.so`，只将服务端游戏库复制进 APK；Featureful 客户端库不会被复制或打包。
-- Java 前台服务已接入 JNI 启动/停止接口，启动参数包含资源根目录、游戏目录、Gunmod 服务端 DLL、端口和日志路径。
-- 资源路径转换仅支持 Android 外部存储文档提供商；云盘、虚拟文件提供商尚不支持。
+- Java 前台服务已接入 JNI 启动/停止接口，启动参数包含资源根目录、游戏目录、Gunmod 服务端 DLL、地图、LAN 端口、最大玩家数、Co-op/Deathmatch 模式和日志路径。
+- 资源路径转换仅支持 Android 外部存储文档提供商；云盘、虚拟文件提供商尚不支持。默认启动参数为 Co-op、地图 `c0a0`、端口 `27015`、最大玩家数 `8`，均可在管理界面调整。
 - 代码和 CI 构建尚未完成真实 Android 设备启动、地图加载、网络连接与 Coop 联机验证，因此当前仍属于可构建的开发测试版，不应视为已验证可用的 DS。
 
 ## 固定上游版本
