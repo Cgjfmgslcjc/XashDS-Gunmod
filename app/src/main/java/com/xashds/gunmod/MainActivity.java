@@ -298,6 +298,10 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "最大玩家数范围必须是 1–32", Toast.LENGTH_LONG).show();
             return;
         }
+        if (coopToggle.isChecked() && maxPlayers < 2) {
+            Toast.makeText(this, "Co-op 模式至少需要 2 个玩家位", Toast.LENGTH_LONG).show();
+            return;
+        }
 
         getPreferencesStore().edit()
                 .putString(KEY_SERVER_MAP, map)
