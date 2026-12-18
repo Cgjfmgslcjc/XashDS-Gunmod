@@ -13,7 +13,8 @@
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, LOG_TAG, __VA_ARGS__)
 
-typedef int (*host_main_fn)(int, char **, const char *, int, void *);
+typedef void (*change_game_fn)(const char *);
+typedef int (*host_main_fn)(int, char **, const char *, int, change_game_fn);
 typedef void (*host_control_fn)(void);
 
 typedef struct server_start_args_s {
