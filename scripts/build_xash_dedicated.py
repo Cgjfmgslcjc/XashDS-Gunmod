@@ -60,6 +60,12 @@ def main() -> None:
             print("===== end config.log =====\n", file=sys.stderr)
         raise
 
+    # The Waf "ninja" command only generates build.ninja; invoke Ninja itself
+    # to compile the Dedicated Engine and its filesystem plugin.
+    if shutil.which("ninja") is None:
+        raise SystemExit("Ninja executable not found; install ninja-build first")
+    subprocess.run(["ninja", "-C", str(build)], cwd=source, env=env, check=True)
+
     shared_objects = sorted(build.rglob("*.so"))
     names = {item.name for item in shared_objects}
     required = {"libxash_ded.so", "libfilesystem_stdio.so"}
