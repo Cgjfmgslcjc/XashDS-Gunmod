@@ -11,6 +11,7 @@ import android.os.IBinder;
 public class DedicatedServerService extends Service {
     public static final String ACTION_START = "com.xashds.gunmod.START";
     public static final String EXTRA_TREE_URI = "tree_uri";
+    public static final String EXTRA_SUBFOLDER = "subfolder";
     private static final String CHANNEL_ID = "xashds_server";
     private static final int NOTIFICATION_ID = 1001;
 
@@ -23,10 +24,13 @@ public class DedicatedServerService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         String uri = intent == null ? null : intent.getStringExtra(EXTRA_TREE_URI);
+        String subfolder = intent == null ? null : intent.getStringExtra(EXTRA_SUBFOLDER);
         startForeground(NOTIFICATION_ID, buildNotification());
         if (uri != null) {
-            getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
-                    .edit().putString(MainActivity.KEY_TREE_URI, uri).apply();
+            android.content.SharedPreferences.Editor editor = getSharedPreferences(MainActivity.PREFS, MODE_PRIVATE)
+                    .edit().putString(MainActivity.KEY_TREE_URI, uri);
+            if (subfolder != null) editor.putString(MainActivity.KEY_GAME_SUBFOLDER, subfolder);
+            editor.apply();
         }
         // Native Dedicated Engine has not been linked in this bootstrap commit.
         return START_STICKY;
