@@ -46,7 +46,15 @@ def main() -> None:
     ]
     print("Configuring and building Xash3D Dedicated Engine:")
     print(" ".join(command))
-    subprocess.run(command, cwd=source, env=env, check=True)
+    try:
+        subprocess.run(command, cwd=source, env=env, check=True)
+    except subprocess.CalledProcessError:
+        config_log = build / "config.log"
+        if config_log.is_file():
+            print("\\n===== Xash3D Waf config.log =====", file=sys.stderr)
+            print(config_log.read_text(encoding="utf-8", errors="replace"), file=sys.stderr)
+            print("===== end config.log =====\\n", file=sys.stderr)
+        raise
 
     shared_objects = sorted(build.rglob("*.so"))
     names = {item.name for item in shared_objects}
