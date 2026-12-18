@@ -30,7 +30,7 @@
 ## 固定上游版本
 
 - Xash3D FWGS：`d6b54aaf6c1d8518e08404a842f3f6ee02cef3cc`
-- Gunmod 移植仓库：`Cgjfmgslcjc/Gunmod-Xash3d-Featureful`，commit `cffb78a90494725df77a37916860540c19000818`
+- Gunmod 移植仓库：`Cgjfmgslcjc/Gunmod-Xash3d-Featureful`，commit `205827fceee75fdbf676bdc2a454c0a9d6a7d03e`
 - Dedicated Android 补丁：`scripts/patch_xash_dedicated.py`
 - Dedicated ARM64 构建脚本：`scripts/build_xash_dedicated.py`
 
