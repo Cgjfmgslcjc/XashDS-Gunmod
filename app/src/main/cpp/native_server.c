@@ -54,23 +54,25 @@ static void free_start_args(server_start_args_t *args) {
 
 static void *engine_thread_main(void *unused) {
     (void)unused;
+    int exit_code;
     if (g_start_args.working_directory != NULL &&
         chdir(g_start_args.working_directory) != 0) {
         LOGE("Cannot change working directory to %s", g_start_args.working_directory);
-        g_exit_code = -1;
+        exit_code = -1;
     } else {
         LOGI("Starting Xash3D Dedicated Engine");
-        g_exit_code = g_host_main(
+        exit_code = g_host_main(
             g_start_args.argc,
             g_start_args.argv,
             "xashds",
             0,
             NULL
         );
-        LOGI("Xash3D Dedicated Engine exited with code %d", g_exit_code);
+        LOGI("Xash3D Dedicated Engine exited with code %d", exit_code);
     }
 
     pthread_mutex_lock(&g_lock);
+    g_exit_code = exit_code;
     g_finished = true;
     pthread_mutex_unlock(&g_lock);
     return NULL;
