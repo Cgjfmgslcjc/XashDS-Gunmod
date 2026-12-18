@@ -25,7 +25,7 @@ jobs:
 
       - name: Initialize pinned Gunmod upstreams
         run: |
-          git -C third_party/gunmod-port submodule update --init --depth 1 upstream/xash3d-fwgs
+          git -C third_party/gunmod-port submodule update --init --recursive --depth 1 upstream/xash3d-fwgs
           git -C third_party/gunmod-port submodule update --init --recursive --depth 1 upstream/halflife-featureful
           git -C third_party/gunmod-port submodule update --init --depth 1 upstream/gunmod
 
