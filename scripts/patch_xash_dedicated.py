@@ -28,7 +28,7 @@ def main() -> None:
     replace_once(
         engine_wscript,
         "if bld.env.LAUNCHER:\n\t\t\tbld.shlib(\n",
-        "if bld.env.LAUNCHER or (bld.env.DEST_OS == 'android' and bld.env.DEDICATED):\n\t\t\tbld.shlib(\n",
+        "if bld.env.LAUNCHER or (bld.env.DEST_OS == 'android' and bld.env.SERVER and not bld.env.CLIENT):\n\t\t\tbld.shlib(\n",
     )
 
     # Stop requests are consumed on the engine thread. Host_ExitInMain uses
