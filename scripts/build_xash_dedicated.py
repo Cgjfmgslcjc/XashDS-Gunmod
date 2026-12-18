@@ -48,16 +48,21 @@ def main() -> None:
     print(" ".join(command))
     subprocess.run(command, cwd=source, env=env, check=True)
 
-    candidates = list(build.rglob("libxash_ded.so"))
-    if len(candidates) != 1:
-        raise SystemExit(
-            f"Expected exactly one libxash_ded.so, found {len(candidates)}: {candidates}"
-        )
+    shared_objects = sorted(build.rglob("*.so"))
+    names = {item.name for item in shared_objects}
+    required = {"libxash_ded.so", "libfilesystem_stdio.so"}
+    missing = required - names
+    if missing:
+        raise SystemExit(f"Dedicated engine runtime libraries are missing: {sorted(missing)}")
 
-    destination = Path("app/src/main/jniLibs") / args.abi / "libxash_ded.so"
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(candidates[0], destination)
-    print(f"Packaged dedicated engine: {destination}")
+    destination_dir = Path("app/src/main/jniLibs") / args.abi
+    destination_dir.mkdir(parents=True, exist_ok=True)
+    for source_library in shared_objects:
+        name = source_library.name
+        if name.startswith(("libclient", "libref_", "libxash.so")):
+            raise SystemExit(f"Client-only library appeared in dedicated build output: {source_library}")
+        shutil.copy2(source_library, destination_dir / name)
+        print(f"Packaged dedicated runtime library: {destination_dir / name}")
 
 
 if __name__ == "__main__":
