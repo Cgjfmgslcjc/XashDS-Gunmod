@@ -76,6 +76,14 @@ public class DedicatedServerService extends Service {
                     "-dev", "2"
             };
 
+            if (NativeServer.nativeIsRunning()) {
+                nativeStarted = true;
+                setNotificationText("Dedicated Server 正在运行");
+                return START_STICKY;
+            }
+
+            // Reap a previous engine thread that exited before starting a new instance.
+            NativeServer.nativeStop();
             nativeStarted = NativeServer.nativeStart(
                     engineLibrary.getAbsolutePath(),
                     gamePath.baseDirectory,
