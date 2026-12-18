@@ -42,6 +42,7 @@ def main() -> None:
         f"--android={args.abi},,{args.min_sdk}",
         "--dedicated",
         "--enable-bundled-deps",
+        "--disable-werror",
         "ninja",
     ]
     print("Configuring and building Xash3D Dedicated Engine:")
