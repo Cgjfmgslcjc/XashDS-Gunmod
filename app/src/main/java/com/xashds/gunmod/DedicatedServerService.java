@@ -110,8 +110,15 @@ public class DedicatedServerService extends Service {
             int port = Integer.parseInt(preferences.getString(MainActivity.KEY_SERVER_PORT, "27015"));
             int maxPlayers = Integer.parseInt(preferences.getString(MainActivity.KEY_MAX_PLAYERS, "8"));
             boolean coop = preferences.getBoolean(MainActivity.KEY_COOP_MODE, true);
+            boolean lan = preferences.getBoolean(MainActivity.KEY_LAN, true);
+            String hostname = preferences.getString(MainActivity.KEY_HOSTNAME, "XashDS-Gunmod");
+            String password = preferences.getString(MainActivity.KEY_PASSWORD, "");
+            int logLevel = Integer.parseInt(preferences.getString(MainActivity.KEY_LOG_LEVEL, "2"));
             if (map == null || !map.matches("[A-Za-z0-9_-]{1,63}") ||
-                    port < 1 || port > 65535 || maxPlayers < 1 || maxPlayers > 32 || (coop && maxPlayers < 2)) {
+                    port < 1 || port > 65535 || maxPlayers < 1 || maxPlayers > 32 ||
+                    (coop && maxPlayers < 2) || logLevel < 0 || logLevel > 5 ||
+                    hostname == null || hostname.isEmpty() || hostname.length() > 64 ||
+                    password == null || password.length() > 32) {
                 failAndStop(startId, "服务器参数无效，请返回管理界面检查地图、端口和玩家数");
                 return START_NOT_STICKY;
             }
@@ -124,11 +131,12 @@ public class DedicatedServerService extends Service {
                     "-port", Integer.toString(port),
                     "-maxplayers", Integer.toString(maxPlayers),
                     "-log", logFile.getAbsolutePath(),
-                    "-dev", "2",
-                    "+sv_lan", "1",
+                    "-dev", Integer.toString(logLevel),
+                    "+sv_lan", lan ? "1" : "0",
                     "+coop", coop ? "1" : "0",
                     "+deathmatch", coop ? "0" : "1",
-                    "+hostname", "XashDS-Gunmod",
+                    "+hostname", hostname,
+                    "+sv_password", password,
                     "+map", map
             };
 
