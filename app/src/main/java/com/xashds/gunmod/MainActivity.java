@@ -50,7 +50,10 @@ public class MainActivity extends Activity {
 
     private final Runnable logReader = new Runnable() {
         @Override public void run() {
-            if (!settingsVisible && console != null) readNewLog();
+            if (!settingsVisible && console != null) {
+                if (stateLabel != null) stateLabel.setText(prefs().getString(KEY_SERVER_STATE, "服务器未启动"));
+                readNewLog();
+            }
             handler.postDelayed(this, 650);
         }
     };
@@ -217,6 +220,10 @@ public class MainActivity extends Activity {
     }
 
     private void openFolderPicker() {
+        if(Build.VERSION.SDK_INT<30 && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_ALL_FILES);
+            return;
+        }
         if(Build.VERSION.SDK_INT>=30&&!Environment.isExternalStorageManager()) {
             try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:"+getPackageName())),REQUEST_ALL_FILES); }
@@ -291,6 +298,11 @@ public class MainActivity extends Activity {
         } catch(Exception ignored) { }
     }
     private void toast(String s) { Toast.makeText(this,s,Toast.LENGTH_LONG).show(); }
+
+    @Override public void onBackPressed() {
+        if (settingsVisible) { renderConsole(); return; }
+        super.onBackPressed();
+    }
 
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
