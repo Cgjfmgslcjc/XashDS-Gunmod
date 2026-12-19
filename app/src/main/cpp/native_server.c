@@ -121,14 +121,14 @@ Java_com_xashds_gunmod_NativeServer_nativeStart(
     }
     char *last_separator = strrchr(library_directory, '/');
     if (last_separator == NULL) {
+        LOGE("Engine library path must be absolute: %s", library_path);
         free(library_directory);
         free(library_path);
         free_start_args(&g_start_args);
         pthread_mutex_unlock(&g_lock);
-        LOGE("Engine library path must be absolute: %s", library_path);
         return JNI_FALSE;
     }
-    *last_separator = '\\0';
+    *last_separator = '\0';
     if (setenv("XASH3D_GAMELIBDIR", library_directory, 1) != 0) {
         LOGE("Cannot set XASH3D_GAMELIBDIR to %s", library_directory);
         free(library_directory);
