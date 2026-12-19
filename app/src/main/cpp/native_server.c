@@ -105,6 +105,41 @@ Java_com_xashds_gunmod_NativeServer_nativeStart(
         return JNI_FALSE;
     }
 
+    /*
+     * Xash3D's Android_LoadLibrary() deliberately strips directory components
+     * from DLL names. It first looks in XASH3D_GAMELIBDIR, then the VFS and
+     * finally the linker search path. The DS loads Host_Main directly with
+     * dlopen(), so unlike the stock Android launcher it must provide this
+     * directory itself before Host_Main loads filesystem_stdio and the game DLL.
+     */
+    char *library_directory = strdup(library_path);
+    if (library_directory == NULL) {
+        free(library_path);
+        free_start_args(&g_start_args);
+        pthread_mutex_unlock(&g_lock);
+        return JNI_FALSE;
+    }
+    char *last_separator = strrchr(library_directory, '/');
+    if (last_separator == NULL) {
+        free(library_directory);
+        free(library_path);
+        free_start_args(&g_start_args);
+        pthread_mutex_unlock(&g_lock);
+        LOGE("Engine library path must be absolute: %s", library_path);
+        return JNI_FALSE;
+    }
+    *last_separator = '\\0';
+    if (setenv("XASH3D_GAMELIBDIR", library_directory, 1) != 0) {
+        LOGE("Cannot set XASH3D_GAMELIBDIR to %s", library_directory);
+        free(library_directory);
+        free(library_path);
+        free_start_args(&g_start_args);
+        pthread_mutex_unlock(&g_lock);
+        return JNI_FALSE;
+    }
+    LOGI("Xash3D native library directory: %s", library_directory);
+    free(library_directory);
+
     jsize count = (*env)->GetArrayLength(env, arguments);
     g_start_args.argc = (int)count + 1;
     g_start_args.argv = calloc((size_t)g_start_args.argc + 1, sizeof(char *));
