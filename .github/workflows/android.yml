@@ -60,6 +60,9 @@ jobs:
             --ndk "$ANDROID_SDK_ROOT/ndk/27.2.12479018" \
             --abi arm64-v8a \
             --min-sdk 26
+          # The dedicated-engine patch is build-only. Restore the pristine
+          # upstream submodule before the Gunmod script's source-integrity audit.
+          git -C "$XASH_SOURCE" checkout -- engine/wscript engine/common/host.c
 
       - name: Build Gunmod server game library (ARM64)
         run: |
