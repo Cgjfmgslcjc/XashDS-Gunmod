@@ -196,8 +196,17 @@ public class DedicatedServerService extends Service {
         boolean quoted = false, escaping = false, tokenStarted = false;
         for (int i = 0; i < input.length(); i++) {
             char ch = input.charAt(i);
-            if (ch == '\n' || ch == '\r' || ch == '\0')
-                throw new IllegalArgumentException("每个参数必须写在同一行");
+            if (ch == '\0')
+                throw new IllegalArgumentException("参数中不能包含空字符");
+            if (ch == '\n' || ch == '\r') {
+                if (quoted) throw new IllegalArgumentException("双引号内不能换行");
+                if (tokenStarted) {
+                    addExtraArgument(result, token.toString());
+                    token.setLength(0);
+                    tokenStarted = false;
+                }
+                continue;
+            }
             if (escaping) { token.append(ch); escaping = false; tokenStarted = true; }
             else if (ch == '\\') { escaping = true; tokenStarted = true; }
             else if (ch == '"') { quoted = !quoted; tokenStarted = true; }
