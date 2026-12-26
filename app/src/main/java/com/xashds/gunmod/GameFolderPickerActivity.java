@@ -15,11 +15,17 @@ public class GameFolderPickerActivity extends Activity {
  LinearLayout base=new LinearLayout(this);base.setOrientation(1);base.setPadding(dp(16),dp(16),dp(16),dp(12));base.setBackgroundColor(BG);setContentView(base);
  base.addView(text(mode.equals("folder")?"选择文件夹":"选择文件",19,TEXT));breadcrumb=text("",11,MUTED);LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,-2);bp.topMargin=dp(10);base.addView(breadcrumb,bp);
  LinearLayout nav=new LinearLayout(this);Button up=button("上一级"),choose=button(mode.equals("folder")?"选择当前目录":mode.equals("multi")?"完成选择":"返回");nav.addView(up,new LinearLayout.LayoutParams(0,dp(44),1));nav.addView(choose,new LinearLayout.LayoutParams(0,dp(44),1));LinearLayout.LayoutParams np=new LinearLayout.LayoutParams(-1,-2);np.topMargin=dp(12);base.addView(nav,np);
- up.setOnClickListener(v->goUp());choose.setOnClickListener(v->{if(mode.equals("folder"))selectCurrent();else if(mode.equals("multi"))finishMulti();else setResult(RESULT_CANCELED);finish();});
+ up.setOnClickListener(v->goUp());choose.setOnClickListener(v->{
+ if(mode.equals("folder")) {
+  if(path.isEmpty()){Toast.makeText(this,"请选择具体的游戏文件夹，不能选择存储根目录",Toast.LENGTH_LONG).show();return;}
+  selectCurrent();
+ } else if(mode.equals("multi"))finishMulti();else setResult(RESULT_CANCELED);
+ finish();
+});
  ScrollView scroll=new ScrollView(this);list=new LinearLayout(this);list.setOrientation(1);scroll.addView(list);LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,0,1);lp.topMargin=dp(12);base.addView(scroll,lp);render();}
  DocumentFile resolve(String p){DocumentFile f=root;if(p==null||p.isEmpty())return f;for(String x:p.split("/")){f=f.findFile(x);if(f==null)return null;}return f;}
  String relative(DocumentFile f){return path.isEmpty()?f.getName():path+"/"+f.getName();}
- boolean accepted(DocumentFile f){if(f.isDirectory())return true;if(extensions.isEmpty())return true;String n=f.getName();if(n==null)return false;n=n.toLowerCase(Locale.ROOT);for(String x:extensions)if(n.endsWith(x.startsWith(".")?x:"."+x))return true;return false;}
+ boolean accepted(DocumentFile f){if(mode.equals("folder"))return f.isDirectory();if(f.isDirectory())return true;if(extensions.isEmpty())return true;String n=f.getName();if(n==null)return false;n=n.toLowerCase(Locale.ROOT);for(String x:extensions)if(n.endsWith(x.startsWith(".")?x:"."+x))return true;return false;}
  void render(){breadcrumb.setText("内部存储 / "+(path.isEmpty()?"（根目录）":path));list.removeAllViews();DocumentFile[] children=current.listFiles();Arrays.sort(children,(a,b)->{if(a.isDirectory()!=b.isDirectory())return a.isDirectory()?-1:1;return String.valueOf(a.getName()).compareToIgnoreCase(String.valueOf(b.getName()));});
  for(DocumentFile f:children){if(!accepted(f))continue;LinearLayout row=new LinearLayout(this);row.setGravity(Gravity.CENTER_VERTICAL);row.setPadding(dp(10),dp(12),dp(8),dp(12));row.setBackgroundColor(SURFACE);TextView label=text((f.isDirectory()?"📁  ":"▤  ")+f.getName(),14,TEXT);row.addView(label,new LinearLayout.LayoutParams(0,-2,1));
  if(mode.equals("multi")&&!f.isDirectory()){CheckBox cb=new CheckBox(this);cb.setButtonTintList(android.content.res.ColorStateList.valueOf(BLUE));String u=f.getUri().toString();cb.setChecked(chosen.contains(u));cb.setOnCheckedChangeListener((v,on)->{if(on)chosen.add(u);else chosen.remove(u);});row.addView(cb);}
