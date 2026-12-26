@@ -34,6 +34,7 @@ public class MainActivity extends Activity {
     static final String KEY_PASSWORD = "server_password";
     static final String KEY_LAN = "server_lan";
     static final String KEY_LOG_LEVEL = "server_log_level";
+    static final String KEY_EXTRA_ARGS = "extra_engine_args";
     static final int REQUEST_ALL_FILES = 4103;
     static final int REQUEST_NOTIFICATIONS = 4104;
 
@@ -50,7 +51,7 @@ public class MainActivity extends Activity {
     private long logOffset = 0;
     private long lastLogLength = 0;
     private boolean settingsVisible = false;
-    private EditText mapInput, portInput, playersInput, hostnameInput, passwordInput, logLevelInput;
+    private EditText mapInput, portInput, playersInput, hostnameInput, passwordInput, logLevelInput, extraArgsInput;
     private CheckBox coopToggle, lanToggle;
     private TextView folderValue;
 
@@ -178,6 +179,11 @@ public class MainActivity extends Activity {
         lanToggle=check("仅 LAN 服务器",prefs().getBoolean(KEY_LAN,true)); body.addView(lanToggle);
         logLevelInput=field(prefs().getString(KEY_LOG_LEVEL,"2"),InputType.TYPE_CLASS_NUMBER);
         addField(body,"控制台日志详细等级（0–5）",logLevelInput);
+        extraArgsInput=field(prefs().getString(KEY_EXTRA_ARGS,""),InputType.TYPE_CLASS_TEXT|InputType.TYPE_TEXT_FLAG_MULTI_LINE);
+        extraArgsInput.setSingleLine(false);
+        extraArgsInput.setMinLines(2);
+        extraArgsInput.setGravity(Gravity.TOP|Gravity.START);
+        addField(body,"附加引擎启动参数（可留空）",extraArgsInput);
 
         TextView note=text("原版 XashDS 的命令行/游戏目录配置在这里对应为原生 ARM64 Dedicated Engine 的服务器参数。此版本不需要旧版 x86/QEMU 翻译器。",10,MUTED,false);
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(16); body.addView(note,np);
@@ -210,6 +216,7 @@ public class MainActivity extends Activity {
         String map=mapInput.getText().toString().trim(), port=portInput.getText().toString().trim();
         String players=playersInput.getText().toString().trim(), host=hostnameInput.getText().toString().trim();
         String pass=passwordInput.getText().toString(), level=logLevelInput.getText().toString().trim();
+        String extraArgs=extraArgsInput.getText().toString();
         int p,n,d;
         try { p=Integer.parseInt(port); n=Integer.parseInt(players); d=Integer.parseInt(level); }
         catch(NumberFormatException e) { toast("端口、玩家数和日志等级必须是数字"); return; }
@@ -221,7 +228,8 @@ public class MainActivity extends Activity {
         prefs().edit().putString(KEY_SERVER_MAP,map).putString(KEY_SERVER_PORT,port)
                 .putString(KEY_MAX_PLAYERS,players).putString(KEY_HOSTNAME,host)
                 .putString(KEY_PASSWORD,pass).putBoolean(KEY_COOP_MODE,coopToggle.isChecked())
-                .putBoolean(KEY_LAN,lanToggle.isChecked()).putString(KEY_LOG_LEVEL,level).apply();
+                .putBoolean(KEY_LAN,lanToggle.isChecked()).putString(KEY_LOG_LEVEL,level)
+                .putString(KEY_EXTRA_ARGS,extraArgs).apply();
         toast("设置已保存"); renderConsole();
     }
 
