@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Cgjfmgslcjc/Gunmod-Xash3d-Featureful
-          ref: 205827fceee75fdbf676bdc2a454c0a9d6a7d03e
+          ref: 9200b091c2fcc5aa8018d561a1cbf4162df61d75
           path: third_party/gunmod-port
           submodules: false
 
