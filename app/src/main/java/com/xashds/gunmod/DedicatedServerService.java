@@ -15,6 +15,10 @@ import android.net.wifi.WifiManager;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Locale;
 
 public class DedicatedServerService extends Service {
     public static final String ACTION_START = "com.xashds.gunmod.START";
@@ -124,7 +128,7 @@ public class DedicatedServerService extends Service {
             }
 
             File logFile = new File(getFilesDir(), "xashds.log");
-            String[] arguments = new String[] {
+            String[] managedArguments = new String[] {
                     "-rodir", gamePath.baseDirectory,
                     "-game", gamePath.gameDirectory,
                     "-dll", serverLibrary.getAbsolutePath(),
@@ -139,6 +143,14 @@ public class DedicatedServerService extends Service {
                     "+sv_password", password,
                     "+map", map
             };
+            List<String> arguments = new ArrayList<>(Arrays.asList(managedArguments));
+            String extraArguments = preferences.getString(MainActivity.KEY_EXTRA_ARGS, "");
+            try {
+                arguments.addAll(parseExtraArguments(extraArguments));
+            } catch (IllegalArgumentException e) {
+                failAndStop(startId, "附加启动参数格式错误：" + e.getMessage());
+                return START_NOT_STICKY;
+            }
 
             if (NativeServer.nativeIsRunning()) {
                 nativeStarted = true;
@@ -155,7 +167,7 @@ public class DedicatedServerService extends Service {
             nativeStarted = NativeServer.nativeStart(
                     engineLibrary.getAbsolutePath(),
                     gamePath.baseDirectory,
-                    arguments);
+                    arguments.toArray(new String[0]));
 
             if (!nativeStarted) {
                 failAndStop(startId, "Dedicated Engine 启动失败；请检查 " + logFile.getAbsolutePath());
@@ -177,6 +189,39 @@ public class DedicatedServerService extends Service {
         }
     }
 
+    private static List<String> parseExtraArguments(String input) {
+        List<String> result = new ArrayList<>();
+        if (input == null || input.trim().isEmpty()) return result;
+        StringBuilder token = new StringBuilder();
+        boolean quoted = false, escaping = false, tokenStarted = false;
+        for (int i = 0; i < input.length(); i++) {
+            char ch = input.charAt(i);
+            if (ch == '\n' || ch == '\r' || ch == '\0')
+                throw new IllegalArgumentException("每个参数必须写在同一行");
+            if (escaping) { token.append(ch); escaping = false; tokenStarted = true; }
+            else if (ch == '\\') { escaping = true; tokenStarted = true; }
+            else if (ch == '"') { quoted = !quoted; tokenStarted = true; }
+            else if (Character.isWhitespace(ch) && !quoted) {
+                if (tokenStarted) { addExtraArgument(result, token.toString()); token.setLength(0); tokenStarted = false; }
+            } else { token.append(ch); tokenStarted = true; }
+        }
+        if (escaping) token.append('\\');
+        if (quoted) throw new IllegalArgumentException("双引号没有闭合");
+        if (tokenStarted) addExtraArgument(result, token.toString());
+        return result;
+    }
+
+    private static void addExtraArgument(List<String> result, String value) {
+        if (value.isEmpty()) return;
+        String normalized = value.toLowerCase(Locale.ROOT);
+        String[] reserved = {"-rodir", "-game", "-dll", "-port", "-maxplayers", "-log", "-dev",
+                "+map", "+coop", "+deathmatch", "+hostname", "+sv_lan", "+sv_password"};
+        for (String option : reserved) {
+            if (normalized.equals(option) || normalized.startsWith(option + "="))
+                throw new IllegalArgumentException("参数 " + value + " 已由设置页面管理");
+        }
+        result.add(value);
+    }
     private void acquireServerWakeLock() {
         PowerManager manager = (PowerManager) getSystemService(POWER_SERVICE);
         if (manager == null) return;
