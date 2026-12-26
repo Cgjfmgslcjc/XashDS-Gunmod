@@ -276,6 +276,9 @@ public class MainActivity extends Activity {
         i.putExtra(DedicatedServerService.EXTRA_TREE_URI,Uri.fromFile(Environment.getExternalStorageDirectory()).toString());
         i.putExtra(DedicatedServerService.EXTRA_SUBFOLDER,rel);
         try {
+            logOffset=0;
+            lastLogLength=0;
+            if(console!=null) console.setText("");
             prefs().edit().putString(KEY_SERVER_STATE,"正在启动 Xash3D Dedicated Server…").apply();
             startForegroundService(i);
             if(stateLabel!=null) stateLabel.setText("正在启动 Xash3D Dedicated Server…");
