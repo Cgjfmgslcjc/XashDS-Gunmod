@@ -1,5 +1,9 @@
 name: Android Debug APK
 
+concurrency:
+  group: android-debug-${{ github.ref }}
+  cancel-in-progress: true
+
 on:
   push:
     branches: [ main ]
