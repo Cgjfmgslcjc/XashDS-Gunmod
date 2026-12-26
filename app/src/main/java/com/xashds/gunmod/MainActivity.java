@@ -35,8 +35,11 @@ public class MainActivity extends Activity {
     static final String KEY_LAN = "server_lan";
     static final String KEY_LOG_LEVEL = "server_log_level";
     static final String KEY_EXTRA_ARGS = "extra_engine_args";
-    static final int REQUEST_ALL_FILES = 4103;
+    static final int REQUEST_FOLDER_ACCESS = 4103;
     static final int REQUEST_NOTIFICATIONS = 4104;
+    static final int REQUEST_SERVER_ACCESS = 4105;
+    private boolean pendingFolderPicker;
+    private boolean pendingServerStart;
 
     static DocumentFile gameRoot(android.content.Context context) {
         File storage = Environment.getExternalStorageDirectory();
@@ -237,15 +240,21 @@ public class MainActivity extends Activity {
 
     private void openFolderPicker() {
         if(Build.VERSION.SDK_INT<30 && checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_ALL_FILES);
+            pendingFolderPicker=true;
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_FOLDER_ACCESS);
             return;
         }
         if(Build.VERSION.SDK_INT>=30&&!Environment.isExternalStorageManager()) {
             try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:"+getPackageName())),REQUEST_ALL_FILES); }
+                    Uri.parse("package:"+getPackageName())),REQUEST_FOLDER_ACCESS); }
             catch(Exception e) { toast("无法打开文件访问权限设置："+e.getMessage()); }
             return;
         }
+        launchFolderPicker();
+    }
+
+    private void launchFolderPicker() {
+        pendingFolderPicker=false;
         Intent i=new Intent(this,GameFolderPickerActivity.class);
         i.putExtra("mode","folder");
         i.putExtra("start_path",prefs().getString(KEY_GAME_SUBFOLDER,""));
@@ -279,16 +288,18 @@ public class MainActivity extends Activity {
 
     private boolean ensureNativeStorageAccess() {
         if(Build.VERSION.SDK_INT>=33&&checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)!=PackageManager.PERMISSION_GRANTED) {
+            pendingServerStart=true;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS); return false;
         }
         if(Build.VERSION.SDK_INT>=30&&!Environment.isExternalStorageManager()) {
             try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                    Uri.parse("package:"+getPackageName())),REQUEST_ALL_FILES); }
+                    Uri.parse("package:"+getPackageName())),REQUEST_SERVER_ACCESS); }
             catch(Exception e) { toast("无法打开文件访问设置："+e.getMessage()); }
             return false;
         }
         if(Build.VERSION.SDK_INT<30&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_ALL_FILES); return false;
+            pendingServerStart=true;
+            requestPermissions(new String[]{Manifest.permission.READ_EXTERNAL_STORAGE},REQUEST_SERVER_ACCESS); return false;
         }
         return true;
     }
@@ -319,9 +330,31 @@ public class MainActivity extends Activity {
         super.onBackPressed();
     }
 
+    @Override public void onRequestPermissionsResult(int request, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(request,permissions,grantResults);
+        boolean granted=grantResults.length>0 && grantResults[0]==PackageManager.PERMISSION_GRANTED;
+        if(request==REQUEST_FOLDER_ACCESS) {
+            if(granted) launchFolderPicker(); else toast("没有存储权限，无法选择游戏文件夹");
+        } else if(request==REQUEST_SERVER_ACCESS || request==REQUEST_NOTIFICATIONS) {
+            if(granted && pendingServerStart) startServerService();
+            else if(!granted) { pendingServerStart=false; toast("缺少启动服务器所需的权限"); }
+        }
+    }
+
     @Override protected void onActivityResult(int request,int result,Intent data) {
         super.onActivityResult(request,result,data);
-        if(request==REQUEST_ALL_FILES) { if(Build.VERSION.SDK_INT<30||Environment.isExternalStorageManager()) toast("文件访问权限已授予"); return; }
+        if(request==REQUEST_FOLDER_ACCESS) {
+            if(Build.VERSION.SDK_INT<30||Environment.isExternalStorageManager()) {
+                if(pendingFolderPicker) launchFolderPicker();
+            } else { pendingFolderPicker=false; toast("没有授予文件访问权限"); }
+            return;
+        }
+        if(request==REQUEST_SERVER_ACCESS) {
+            if(Build.VERSION.SDK_INT<30||Environment.isExternalStorageManager()) {
+                if(pendingServerStart) startServerService();
+            } else { pendingServerStart=false; toast("没有授予文件访问权限"); }
+            return;
+        }
         if(request==GameFolderPickerActivity.REQUEST_CODE&&result==RESULT_OK&&data!=null) {
             String rel=data.getStringExtra("folder_path");
             if(rel!=null) prefs().edit().putString(KEY_GAME_SUBFOLDER,rel).apply();
