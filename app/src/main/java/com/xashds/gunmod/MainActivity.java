@@ -17,6 +17,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.text.InputType;
 import android.widget.*;
+import androidx.documentfile.provider.DocumentFile;
 import java.io.File;
 import java.io.RandomAccessFile;
 
@@ -35,6 +36,11 @@ public class MainActivity extends Activity {
     static final String KEY_LOG_LEVEL = "server_log_level";
     static final int REQUEST_ALL_FILES = 4103;
     static final int REQUEST_NOTIFICATIONS = 4104;
+
+    static DocumentFile gameRoot(android.content.Context context) {
+        File storage = Environment.getExternalStorageDirectory();
+        return storage != null && storage.isDirectory() ? DocumentFile.fromFile(storage) : null;
+    }
 
     private static final int BG=0xFF0B0E10, SURFACE=0xFF12171B, LINE=0xFF232B31;
     private static final int TEXT=0xFFE6EAED, MUTED=0xFF9AA5AD, BLUE=0xFF2D9CFF;
@@ -230,10 +236,9 @@ public class MainActivity extends Activity {
             catch(Exception e) { toast("无法打开文件访问权限设置："+e.getMessage()); }
             return;
         }
-        Uri root=Uri.fromFile(Environment.getExternalStorageDirectory());
         Intent i=new Intent(this,GameFolderPickerActivity.class);
-        i.putExtra(GameFolderPickerActivity.EXTRA_TREE_URI,root.toString());
-        i.putExtra(GameFolderPickerActivity.EXTRA_START_PATH,prefs().getString(KEY_GAME_SUBFOLDER,""));
+        i.putExtra("mode","folder");
+        i.putExtra("start_path",prefs().getString(KEY_GAME_SUBFOLDER,""));
         startActivityForResult(i,GameFolderPickerActivity.REQUEST_CODE);
     }
 
@@ -308,7 +313,7 @@ public class MainActivity extends Activity {
         super.onActivityResult(request,result,data);
         if(request==REQUEST_ALL_FILES) { if(Build.VERSION.SDK_INT<30||Environment.isExternalStorageManager()) toast("文件访问权限已授予"); return; }
         if(request==GameFolderPickerActivity.REQUEST_CODE&&result==RESULT_OK&&data!=null) {
-            String rel=data.getStringExtra(GameFolderPickerActivity.RESULT_RELATIVE_PATH);
+            String rel=data.getStringExtra("folder_path");
             if(rel!=null) prefs().edit().putString(KEY_GAME_SUBFOLDER,rel).apply();
             if(folderValue!=null) folderValue.setText(selectedFolderLabel());
         }
