@@ -183,7 +183,9 @@ public class MainActivity extends Activity {
         extraArgsInput.setSingleLine(false);
         extraArgsInput.setMinLines(2);
         extraArgsInput.setGravity(Gravity.TOP|Gravity.START);
-        addField(body,"附加引擎启动参数（可留空）",extraArgsInput);
+        TextView extraLabel=text("附加引擎启动参数（支持双引号与换行，可留空）",11,MUTED,false);
+        LinearLayout.LayoutParams extraLabelParams=lp(-1,-2); extraLabelParams.topMargin=dp(8); body.addView(extraLabel,extraLabelParams);
+        body.addView(extraArgsInput,lp(-1,dp(82)));
 
         TextView note=text("原版 XashDS 的命令行/游戏目录配置在这里对应为原生 ARM64 Dedicated Engine 的服务器参数。此版本不需要旧版 x86/QEMU 翻译器。",10,MUTED,false);
         LinearLayout.LayoutParams np=lp(-1,-2); np.topMargin=dp(16); body.addView(note,np);
