@@ -134,7 +134,7 @@ public class DedicatedServerService extends Service {
                     "-dll", serverLibrary.getAbsolutePath(),
                     "-port", Integer.toString(port),
                     "-maxplayers", Integer.toString(maxPlayers),
-                    "-log", logFile.getAbsolutePath(),
+                    "-log", "xashds.log",
                     "-dev", Integer.toString(logLevel),
                     "+sv_lan", lan ? "1" : "0",
                     "+coop", coop ? "1" : "0",
@@ -167,6 +167,7 @@ public class DedicatedServerService extends Service {
             nativeStarted = NativeServer.nativeStart(
                     engineLibrary.getAbsolutePath(),
                     gamePath.baseDirectory,
+                    getFilesDir().getAbsolutePath(),
                     arguments.toArray(new String[0]));
 
             if (!nativeStarted) {
