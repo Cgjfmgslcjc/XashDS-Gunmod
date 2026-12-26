@@ -82,9 +82,10 @@ static void *engine_thread_main(void *unused) {
 JNIEXPORT jboolean JNICALL
 Java_com_xashds_gunmod_NativeServer_nativeStart(
     JNIEnv *env, jclass clazz, jstring engine_library,
-    jstring working_directory, jobjectArray arguments) {
+    jstring working_directory, jstring base_directory, jobjectArray arguments) {
     (void)clazz;
-    if (engine_library == NULL || working_directory == NULL || arguments == NULL) {
+    if (engine_library == NULL || working_directory == NULL ||
+        base_directory == NULL || arguments == NULL) {
         LOGE("nativeStart received missing arguments");
         return JNI_FALSE;
     }
@@ -98,12 +99,25 @@ Java_com_xashds_gunmod_NativeServer_nativeStart(
 
     char *library_path = copy_jstring(env, engine_library);
     g_start_args.working_directory = copy_jstring(env, working_directory);
-    if (library_path == NULL || g_start_args.working_directory == NULL) {
+    char *base_directory_path = copy_jstring(env, base_directory);
+    if (library_path == NULL || g_start_args.working_directory == NULL ||
+        base_directory_path == NULL) {
         free(library_path);
+        free(base_directory_path);
         free_start_args(&g_start_args);
         pthread_mutex_unlock(&g_lock);
         return JNI_FALSE;
     }
+    if (setenv("XASH3D_BASEDIR", base_directory_path, 1) != 0) {
+        LOGE("Cannot set XASH3D_BASEDIR to %s", base_directory_path);
+        free(library_path);
+        free(base_directory_path);
+        free_start_args(&g_start_args);
+        pthread_mutex_unlock(&g_lock);
+        return JNI_FALSE;
+    }
+    LOGI("Xash3D writable base directory: %s", base_directory_path);
+    free(base_directory_path);
 
     /*
      * Xash3D's Android_LoadLibrary() deliberately strips directory components
