@@ -14,6 +14,7 @@ import android.os.PowerManager;
 import android.net.wifi.WifiManager;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -162,8 +163,13 @@ public class DedicatedServerService extends Service {
                 return START_STICKY;
             }
 
-            // Reap a previous engine thread that exited before starting a new instance.
+            // Reap a previous engine thread, then clear the old console log before
+            // Xash3D opens it with -log. This prevents stale output appearing in a
+            // newly started server session.
             NativeServer.nativeStop();
+            try (FileOutputStream ignored = new FileOutputStream(logFile, false)) {
+                // Truncate the existing log atomically from the app's point of view.
+            }
             nativeStarted = NativeServer.nativeStart(
                     engineLibrary.getAbsolutePath(),
                     gamePath.baseDirectory,
