@@ -18,6 +18,7 @@ final class NativeServer {
     static native boolean nativeStart(
             String engineLibraryPath,
             String workingDirectory,
+            String baseDirectory,
             String[] arguments);
 
     static native void nativeStop();
