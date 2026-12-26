@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply the small, pinned-source changes required by the XashDS Android host."""
+"""Apply the small, current-upstream changes required by the XashDS Android host."""
 
 from pathlib import Path
 import sys
@@ -23,12 +23,10 @@ def main() -> None:
     if not engine_wscript.is_file() or not host_c.is_file():
         raise SystemExit(f"Not an Xash3D source tree: {root}")
 
-    # The pinned Xash3D revision builds the server target as an executable
+    # Older Xash3D revisions build the server target as an executable
     # on every platform. Android needs a dedicated-only shared library so the
     # Java service can host it in-process through JNI.
-    replace_once(
-        engine_wscript,
-        """\t\tbld.program(
+    legacy_server_target = """\t\tbld.program(
 \t\t\tsource = server_source,
 \t\t\ttarget = 'xash',
 \t\t\tuse = server_libs,
@@ -37,8 +35,13 @@ def main() -> None:
 \t\t\trpath = bld.env.DEFAULT_RPATH,
 \t\t\tinstall_path = bld.env.BINDIR,
 \t\t)
-""",
-        """\t\tif bld.env.DEST_OS == 'android':
+"""
+    modern_launcher_gate = "\t\tif bld.env.LAUNCHER:\n"
+    wscript = engine_wscript.read_text(encoding="utf-8")
+    if wscript.count(legacy_server_target) == 1:
+        wscript = wscript.replace(
+            legacy_server_target,
+            """\t\tif bld.env.DEST_OS == 'android':
 \t\t\tbld.shlib(
 \t\t\t\tsource = server_source,
 \t\t\t\ttarget = 'xash_ded',
@@ -49,17 +52,24 @@ def main() -> None:
 \t\t\t\tinstall_path = bld.env.LIBDIR,
 \t\t\t)
 \t\telse:
-\t\t\tbld.program(
-\t\t\t\tsource = server_source,
-\t\t\t\ttarget = 'xash',
-\t\t\t\tuse = server_libs,
-\t\t\t\tincludes = includes,
-\t\t\t\tdefines = 'XASH_ENABLE_MAIN=1 XASH_DEDICATED=1',
-\t\t\t\trpath = bld.env.DEFAULT_RPATH,
-\t\t\t\tinstall_path = bld.env.BINDIR,
-\t\t\t)
-""",
-    )
+""" + legacy_server_target,
+            1,
+        )
+    elif wscript.count(modern_launcher_gate) == 1:
+        # Newer Xash3D revisions already provide a shared dedicated target
+        # when LAUNCHER is enabled. Force that target for Android so JNI can
+        # load libxash_ded.so in-process.
+        wscript = wscript.replace(
+            modern_launcher_gate,
+            "\t\tif bld.env.LAUNCHER or bld.env.DEST_OS == 'android':\n",
+            1,
+        )
+    else:
+        raise SystemExit(
+            f"{engine_wscript}: unsupported dedicated-server target layout; "
+            "expected one known legacy or modern anchor"
+        )
+    engine_wscript.write_text(wscript, encoding="utf-8")
 
     # Stop requests are consumed on the engine thread. Host_ExitInMain uses
     # longjmp and must never be called from the Android service thread.
