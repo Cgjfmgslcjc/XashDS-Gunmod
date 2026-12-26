@@ -245,9 +245,10 @@ public class MainActivity extends Activity {
             return;
         }
         if(Build.VERSION.SDK_INT>=30&&!Environment.isExternalStorageManager()) {
+            pendingFolderPicker=true;
             try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:"+getPackageName())),REQUEST_FOLDER_ACCESS); }
-            catch(Exception e) { toast("无法打开文件访问权限设置："+e.getMessage()); }
+            catch(Exception e) { pendingFolderPicker=false; toast("无法打开文件访问权限设置："+e.getMessage()); }
             return;
         }
         launchFolderPicker();
@@ -292,9 +293,10 @@ public class MainActivity extends Activity {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},REQUEST_NOTIFICATIONS); return false;
         }
         if(Build.VERSION.SDK_INT>=30&&!Environment.isExternalStorageManager()) {
+            pendingServerStart=true;
             try { startActivityForResult(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                     Uri.parse("package:"+getPackageName())),REQUEST_SERVER_ACCESS); }
-            catch(Exception e) { toast("无法打开文件访问设置："+e.getMessage()); }
+            catch(Exception e) { pendingServerStart=false; toast("无法打开文件访问设置："+e.getMessage()); }
             return false;
         }
         if(Build.VERSION.SDK_INT<30&&checkSelfPermission(Manifest.permission.READ_EXTERNAL_STORAGE)!=PackageManager.PERMISSION_GRANTED) {
@@ -336,7 +338,7 @@ public class MainActivity extends Activity {
         if(request==REQUEST_FOLDER_ACCESS) {
             if(granted) launchFolderPicker(); else toast("没有存储权限，无法选择游戏文件夹");
         } else if(request==REQUEST_SERVER_ACCESS || request==REQUEST_NOTIFICATIONS) {
-            if(granted && pendingServerStart) startServerService();
+            if(granted && pendingServerStart) { pendingServerStart=false; startServerService(); }
             else if(!granted) { pendingServerStart=false; toast("缺少启动服务器所需的权限"); }
         }
     }
@@ -351,7 +353,7 @@ public class MainActivity extends Activity {
         }
         if(request==REQUEST_SERVER_ACCESS) {
             if(Build.VERSION.SDK_INT<30||Environment.isExternalStorageManager()) {
-                if(pendingServerStart) startServerService();
+                if(pendingServerStart) { pendingServerStart=false; startServerService(); }
             } else { pendingServerStart=false; toast("没有授予文件访问权限"); }
             return;
         }
